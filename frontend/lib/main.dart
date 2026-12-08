@@ -28,7 +28,7 @@ import 'modules/auth/views/forgot_password_view.dart';
 import 'modules/auth/views/login_view.dart';
 import 'modules/auth/views/register_view.dart';
 import 'modules/auth/views/splash_view.dart';
-import 'modules/onboarding/views/onboarding_view.dart';
+import 'modules/onboarding/views/onboarding_view_fixed.dart';
 import 'modules/dashboard/bindings/dashboard_binding.dart';
 import 'modules/dashboard/views/dashboard_view.dart';
 import 'modules/dashboard/views/main_nav_view.dart';
@@ -122,7 +122,7 @@ class MyApp extends StatelessWidget {
         ),
         GetPage(
           name: Routes.onboarding,
-          page: () => const OnboardingView(),
+          page: () => const OnboardingViewFixed(),
         ),
         GetPage(
           name: Routes.login,
