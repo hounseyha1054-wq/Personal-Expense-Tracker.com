@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 import '../../../app/routes/app_routes.dart';
@@ -45,7 +46,6 @@ class _OnboardingViewFixedState extends State<OnboardingViewFixed> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-    final size = MediaQuery.of(context).size;
 
     return Scaffold(
       backgroundColor: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
@@ -116,24 +116,24 @@ class _OnboardingViewFixedState extends State<OnboardingViewFixed> {
                     onPageChanged: (page) => setState(() => _currentPage = page),
                     children: [
                       _buildPage(
-                        icon: Icons.account_balance_wallet_rounded,
+                        image: 'assets/images/onboarding_1.svg',
                         color: AppColors.primary,
                         title: 'onboarding_title_1'.tr,
                         subtitle: 'onboarding_sub_1'.tr,
                         isDark: isDark,
                       ),
                       _buildPage(
-                        icon: Icons.bar_chart_rounded,
+                        image: 'assets/images/onboarding_2.svg',
                         color: const Color(0xFF8B5CF6),
                         title: 'onboarding_title_2'.tr,
                         subtitle: 'onboarding_sub_2'.tr,
                         isDark: isDark,
                       ),
                       _buildPage(
-                        icon: Icons.shield_rounded,
+                        image: 'assets/images/onboarding_3.svg',
                         color: const Color(0xFF10B981),
-                        title: 'Secure & Private',
-                        subtitle: 'Your data is encrypted and secure',
+                        title: 'onboarding_title_3'.tr,
+                        subtitle: 'onboarding_sub_3'.tr,
                         isDark: isDark,
                       ),
                     ],
@@ -142,6 +142,7 @@ class _OnboardingViewFixedState extends State<OnboardingViewFixed> {
 
                 // Bottom Controls - Fixed Height
                 Container(
+                  constraints: const BoxConstraints(maxWidth: 480),
                   padding: const EdgeInsets.all(24),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
@@ -210,7 +211,7 @@ class _OnboardingViewFixedState extends State<OnboardingViewFixed> {
   }
 
   Widget _buildPage({
-    required IconData icon,
+    required String image,
     required Color color,
     required String title,
     required String subtitle,
@@ -218,10 +219,79 @@ class _OnboardingViewFixedState extends State<OnboardingViewFixed> {
   }) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        // Calculate sizes based on available space
         final maxHeight = constraints.maxHeight;
-        final iconSize = (maxHeight * 0.3).clamp(100.0, 200.0);
-        
+        final maxWidth = constraints.maxWidth;
+        // Wide windows (tablet landscape, desktop, web): picture on the left,
+        // text on the right. Phones: picture above the text.
+        final isWide = maxWidth >= 900 && maxHeight >= 360;
+
+        final illustration = SvgPicture.asset(
+          image,
+          fit: BoxFit.contain,
+          semanticsLabel: title,
+          placeholderBuilder: (_) => Icon(
+            Icons.image_outlined,
+            size: 64,
+            color: color.withValues(alpha: 0.4),
+          ),
+        );
+
+        final text = Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment:
+              isWide ? CrossAxisAlignment.start : CrossAxisAlignment.center,
+          children: [
+            Text(
+              title,
+              textAlign: isWide ? TextAlign.start : TextAlign.center,
+              style: TextStyle(
+                fontSize: isWide ? 34 : 24,
+                fontWeight: FontWeight.bold,
+                height: 1.2,
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              subtitle,
+              textAlign: isWide ? TextAlign.start : TextAlign.center,
+              style: TextStyle(
+                fontSize: isWide ? 17 : 15,
+                color: isDark ? Colors.white70 : const Color(0xFF64748B),
+                height: 1.5,
+              ),
+            ),
+          ],
+        );
+
+        if (isWide) {
+          return Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 1100),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 48, vertical: 16),
+                child: Row(
+                  children: [
+                    Expanded(
+                      flex: 5,
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxHeight: 420),
+                        child: illustration,
+                      ),
+                    ),
+                    const SizedBox(width: 56),
+                    Expanded(
+                      flex: 4,
+                      child: SingleChildScrollView(child: text),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        }
+
+        final imageHeight = (maxHeight * 0.45).clamp(140.0, 300.0);
+
         return SingleChildScrollView(
           physics: const BouncingScrollPhysics(),
           padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 16),
@@ -232,45 +302,11 @@ class _OnboardingViewFixedState extends State<OnboardingViewFixed> {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                // Icon
-                Container(
-                  width: iconSize,
-                  height: iconSize,
-                  decoration: BoxDecoration(
-                    color: color.withOpacity(0.1),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    icon,
-                    size: iconSize * 0.5,
-                    color: color,
-                  ),
-                ),
-
-                SizedBox(height: maxHeight * 0.08),
-
-                // Title
-                Text(
-                  title,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontSize: 24,
-                    fontWeight: FontWeight.bold,
-                    height: 1.2,
-                  ),
-                ),
-
-                const SizedBox(height: 16),
-
-                // Subtitle
-                Text(
-                  subtitle,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 15,
-                    color: isDark ? Colors.white70 : const Color(0xFF64748B),
-                    height: 1.5,
-                  ),
+                SizedBox(height: imageHeight, child: illustration),
+                SizedBox(height: maxHeight * 0.06),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 520),
+                  child: text,
                 ),
               ],
             ),

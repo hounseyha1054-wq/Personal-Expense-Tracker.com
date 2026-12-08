@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 320" fill="none">
+  <defs>
+    <linearGradient id="bar" x1="0" y1="90" x2="0" y2="230" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#A78BFA"/>
+      <stop offset="1" stop-color="#7C3AED"/>
+    </linearGradient>
+  </defs>
+  <circle cx="200" cy="165" r="140" fill="#8B5CF6" fill-opacity="0.08"/>
+  <circle cx="60" cy="230" r="9" fill="#10B981" fill-opacity="0.35"/>
+  <circle cx="345" cy="96" r="12" fill="#F59E0B" fill-opacity="0.3"/>
+  <!-- chart panel -->
+  <rect x="70" y="50" width="220" height="210" rx="20" fill="#FFFFFF"/>
+  <rect x="70" y="50" width="220" height="210" rx="20" stroke="#E2E8F0" stroke-width="2"/>
+  <rect x="90" y="70" width="70" height="9" rx="4.5" fill="#CBD5E1"/>
+  <rect x="90" y="86" width="40" height="7" rx="3.5" fill="#E2E8F0"/>
+  <!-- grid lines -->
+  <path d="M90 140h180M90 185h180" stroke="#F1F5F9" stroke-width="2"/>
+  <path d="M90 232h180" stroke="#E2E8F0" stroke-width="2"/>
+  <!-- bars -->
+  <rect x="100" y="178" width="24" height="54" rx="6" fill="#DDD6FE"/>
+  <rect x="136" y="150" width="24" height="82" rx="6" fill="url(#bar)"/>
+  <rect x="172" y="166" width="24" height="66" rx="6" fill="#DDD6FE"/>
+  <rect x="208" y="122" width="24" height="110" rx="6" fill="url(#bar)"/>
+  <rect x="244" y="142" width="24" height="90" rx="6" fill="#DDD6FE"/>
+  <!-- trend line -->
+  <path d="M112 166l36-30 36 16 36-44 36 18" stroke="#10B981" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="220" cy="108" r="6" fill="#FFFFFF" stroke="#10B981" stroke-width="4"/>
+  <!-- donut card -->
+  <rect x="232" y="158" width="118" height="118" rx="20" fill="#FFFFFF"/>
+  <rect x="232" y="158" width="118" height="118" rx="20" stroke="#E2E8F0" stroke-width="2"/>
+  <circle cx="291" cy="217" r="32" stroke="#EDE9FE" stroke-width="16"/>
+  <path d="M291 185a32 32 0 0127.7 48" stroke="#8B5CF6" stroke-width="16"/>
+  <path d="M318.7 233a32 32 0 01-43.7 11.7" stroke="#F59E0B" stroke-width="16"/>
+  <path d="M275 244.7a32 32 0 01-16-27.7" stroke="#10B981" stroke-width="16"/>
+  <!-- category chips -->
+  <rect x="42" y="118" width="64" height="30" rx="15" fill="#10B981"/>
+  <circle cx="58" cy="133" r="6" fill="#FFFFFF" fill-opacity="0.9"/>
+  <rect x="70" y="129" width="26" height="8" rx="4" fill="#FFFFFF" fill-opacity="0.8"/>
+  <rect x="280" y="40" width="74" height="30" rx="15" fill="#F59E0B"/>
+  <circle cx="296" cy="55" r="6" fill="#FFFFFF" fill-opacity="0.9"/>
+  <rect x="308" y="51" width="34" height="8" rx="4" fill="#FFFFFF" fill-opacity="0.8"/>
+</svg>
