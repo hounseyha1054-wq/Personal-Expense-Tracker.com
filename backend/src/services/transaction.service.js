@@ -1,5 +1,27 @@
 const Transaction = require('../models/Transaction');
 const { Category } = require('../models/Category');
+const escapeRegex = require('../utils/escapeRegex');
+
+// The only fields a client may set. Anything else in the request body (firebaseUid, _id,
+// timestamps) is ignored, so a transaction can never be moved to another user's account.
+const EDITABLE_FIELDS = [
+  'type',
+  'amountMinor',
+  'currency',
+  'categoryId',
+  'description',
+  'paymentMethod',
+  'transactionDate',
+  'note',
+];
+
+const pickEditable = (data = {}) => {
+  const picked = {};
+  for (const field of EDITABLE_FIELDS) {
+    if (data[field] !== undefined) picked[field] = data[field];
+  }
+  return picked;
+};
 
 class TransactionService {
   async listTransactions(firebaseUid, query = {}) {
@@ -46,7 +68,8 @@ class TransactionService {
     }
 
     if (search && search.trim()) {
-      filter.description = { $regex: search.trim(), $options: 'i' };
+      // Search for the text as typed, not as a regex pattern
+      filter.description = { $regex: escapeRegex(search.trim()), $options: 'i' };
     }
 
     const pageNum = parseInt(page, 10);
@@ -139,7 +162,7 @@ class TransactionService {
     }
 
     const transaction = await Transaction.create({
-      ...data,
+      ...pickEditable(data),
       firebaseUid,
     });
 
@@ -154,9 +177,13 @@ class TransactionService {
       throw error;
     }
 
-    if (data.categoryId) {
+    const changes = pickEditable(data);
+
+    // Re-check the category whenever the category or the type changes, so an expense
+    // cannot become income (or the reverse) while keeping a category of the other type.
+    if (changes.categoryId || changes.type) {
       const category = await Category.findOne({
-        _id: data.categoryId,
+        _id: changes.categoryId || transaction.categoryId,
         firebaseUid,
       });
       if (!category) {
@@ -164,7 +191,7 @@ class TransactionService {
         error.statusCode = 404;
         throw error;
       }
-      const targetType = data.type || transaction.type;
+      const targetType = changes.type || transaction.type;
       if (category.type !== targetType) {
         const error = new Error(`Category type '${category.type}' does not match transaction type '${targetType}'`);
         error.statusCode = 400;
@@ -172,7 +199,7 @@ class TransactionService {
       }
     }
 
-    Object.assign(transaction, data);
+    Object.assign(transaction, changes);
     await transaction.save();
 
     return await transaction.populate('categoryId', 'name icon color type');
