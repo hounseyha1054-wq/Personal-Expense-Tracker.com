@@ -23,31 +23,46 @@ app.use(
 // Serve static uploaded files (e.g. user avatars)
 app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
 
-// CORS Configuration
+// CORS Configuration with Security Fix
 const configuredOrigins = process.env.CORS_ORIGIN
   ? process.env.CORS_ORIGIN.split(',').map((o) => o.trim())
-  : ['*'];
+  : [];
+
+// Security Fix: Validate no wildcards in production
+if (process.env.NODE_ENV === 'production' && configuredOrigins.includes('*')) {
+  throw new Error(
+    'CORS_ORIGIN cannot use wildcard (*) in production. ' +
+    'Please specify explicit allowed origins.'
+  );
+}
+
+// Set environment-specific defaults
+const allowedOrigins = configuredOrigins.length > 0 
+  ? configuredOrigins 
+  : (process.env.NODE_ENV === 'production' 
+      ? [] // No default in production - must be explicit
+      : ['http://localhost:3000', 'http://127.0.0.1:3000']); // Dev defaults
 
 app.use(
   cors({
     origin: (origin, callback) => {
-      // Allow requests with no origin (e.g. mobile apps, curl, server-to-server)
+      // Allow requests with no origin (mobile apps, server-to-server)
       if (!origin) return callback(null, true);
 
-      // If configuredOrigins is wildcard '*' or explicitly contains the origin, reflect it back
-      if (configuredOrigins.includes('*') || configuredOrigins.includes(origin)) {
+      // Check if origin is in whitelist
+      if (allowedOrigins.includes(origin)) {
         return callback(null, true);
       }
 
-      // Automatically allow all localhost and 127.0.0.1 development ports (Flutter Web)
-      if (
-        /^https?:\/\/localhost(:\d+)?$/.test(origin) ||
-        /^https?:\/\/127\.0\.0\.1(:\d+)?$/.test(origin)
-      ) {
-        return callback(null, true);
+      // In development, also allow localhost/127.0.0.1 with any port
+      if (process.env.NODE_ENV !== 'production') {
+        if (/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) {
+          return callback(null, true);
+        }
       }
 
-      return callback(null, true);
+      // Reject all other origins
+      return callback(new Error('Not allowed by CORS'));
     },
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS', 'PATCH'],
     allowedHeaders: [
@@ -77,6 +92,24 @@ const limiter = rateLimit({
   },
 });
 app.use(limiter);
+
+// Security Fix: Strict Rate Limiting for Authentication Endpoints
+// Only failed attempts count: the app calls /auth/sync and /auth/me on every launch,
+// so counting successful calls would lock out normal users (and shared networks).
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 20, // Max 20 failed requests per window per IP for auth endpoints
+  skipSuccessfulRequests: true,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: 'Too many authentication attempts. Please try again after 15 minutes.',
+  },
+});
+
+// Apply stricter rate limiting to auth routes
+app.use('/api/v1/auth', authLimiter);
 
 // Body parsing
 app.use(express.json({ limit: '1mb' }));
