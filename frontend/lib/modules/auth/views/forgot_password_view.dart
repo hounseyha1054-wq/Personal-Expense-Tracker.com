@@ -1,3 +1,4 @@
+import '../widgets/auth_split_layout.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../../../app/theme/app_colors.dart';
@@ -37,7 +38,7 @@ class _ForgotPasswordViewState extends State<ForgotPasswordView> {
         title: const Text('Reset Password'),
         centerTitle: true,
       ),
-      body: SafeArea(
+      body: AuthSplitLayout(
         child: Center(
           child: SingleChildScrollView(
             padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),

@@ -1,3 +1,4 @@
+import '../widgets/auth_split_layout.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../../../app/routes/app_routes.dart';
@@ -48,7 +49,7 @@ class _RegisterViewState extends State<RegisterView> {
         title: Text('create_account'.tr),
         centerTitle: true,
       ),
-      body: SafeArea(
+      body: AuthSplitLayout(
         child: Center(
           child: SingleChildScrollView(
             padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
