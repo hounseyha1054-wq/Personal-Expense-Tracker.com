@@ -32,6 +32,7 @@ import 'modules/auth/views/splash_view.dart';
 import 'modules/onboarding/views/onboarding_view_fixed.dart';
 import 'modules/dashboard/bindings/dashboard_binding.dart';
 import 'modules/dashboard/views/dashboard_view.dart';
+import 'core/utils/platform_support.dart';
 import 'modules/dashboard/views/main_nav_view.dart';
 import 'modules/profile/views/profile_view.dart';
 import 'modules/transactions/bindings/transaction_binding.dart';
@@ -59,7 +60,7 @@ Future<void> main() async {
   );
 
   // Register the background message handler on native platforms (handled by Service Worker on Web)
-  if (!kIsWeb) {
+  if (!kIsWeb && PlatformSupport.pushNotifications) {
     FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
   }
 

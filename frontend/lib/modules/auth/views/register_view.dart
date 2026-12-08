@@ -1,6 +1,7 @@
 import '../widgets/auth_split_layout.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import '../../../core/utils/platform_support.dart';
 import '../../../app/routes/app_routes.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../../core/widgets/custom_button.dart';
@@ -198,7 +199,8 @@ class _RegisterViewState extends State<RegisterView> {
                   const SizedBox(height: 16),
 
                   // Continue with Google Button
-                  Obx(
+                  if (PlatformSupport.googleSignIn)
+                    Obx(
                     () => OutlinedButton.icon(
                       onPressed: _controller.isLoading.value
                           ? null

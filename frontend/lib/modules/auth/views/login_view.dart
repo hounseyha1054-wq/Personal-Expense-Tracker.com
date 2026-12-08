@@ -2,6 +2,7 @@ import '../widgets/auth_split_layout.dart';
 import '../../../core/widgets/adaptive_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import '../../../core/utils/platform_support.dart';
 import '../../../app/routes/app_routes.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../../core/localization/translation_service.dart';
@@ -215,7 +216,8 @@ class _LoginViewState extends State<LoginView> {
                   const SizedBox(height: 20),
 
                   // Google Sign-In Button
-                  Obx(
+                  if (PlatformSupport.googleSignIn)
+                    Obx(
                     () => OutlinedButton.icon(
                       onPressed: _controller.isLoading.value
                           ? null
