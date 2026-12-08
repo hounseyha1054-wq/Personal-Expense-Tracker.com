@@ -1,3 +1,4 @@
+import '../../../core/widgets/adaptive_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../../../app/routes/app_routes.dart';
@@ -1412,7 +1413,7 @@ class DashboardView extends StatelessWidget {
     bool isDark,
   ) {
     final summary = controller.budgetSummary.value;
-    showModalBottomSheet(
+    showAdaptiveSheet(
       context: context,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
@@ -1536,7 +1537,7 @@ class DashboardView extends StatelessWidget {
   }
 
   void _showNotificationsSheet(BuildContext context, bool isDark) {
-    showModalBottomSheet(
+    showAdaptiveSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: isDark ? const Color(0xFF1E293B) : Colors.white,

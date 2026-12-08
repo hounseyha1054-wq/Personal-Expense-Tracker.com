@@ -1,3 +1,4 @@
+import '../../../core/widgets/adaptive_sheet.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -803,7 +804,7 @@ class ProfileView extends GetView<ProfileController> {
             .toUpperCase()
         : 'U';
 
-    showModalBottomSheet(
+    showAdaptiveSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -1243,7 +1244,7 @@ class ProfileView extends GetView<ProfileController> {
   }
 
   void _showCurrencyPicker(BuildContext context, String currentCurrency) {
-    Get.bottomSheet(
+    showAdaptiveGetSheet(
       Container(
         padding: const EdgeInsets.all(24),
         decoration: BoxDecoration(
@@ -1299,7 +1300,7 @@ class ProfileView extends GetView<ProfileController> {
   }
 
   void _showThemePicker(BuildContext context) {
-    Get.bottomSheet(
+    showAdaptiveGetSheet(
       Container(
         padding: const EdgeInsets.all(24),
         decoration: BoxDecoration(
@@ -1360,7 +1361,7 @@ class ProfileView extends GetView<ProfileController> {
   void _showLanguagePicker(BuildContext context) {
     final activeCode = TranslationService.currentLanguageCode;
 
-    Get.bottomSheet(
+    showAdaptiveGetSheet(
       Container(
         padding: const EdgeInsets.all(24),
         decoration: BoxDecoration(
@@ -1435,7 +1436,7 @@ class ProfileView extends GetView<ProfileController> {
     final confirmPassController = TextEditingController();
     final formKey = GlobalKey<FormState>();
 
-    Get.bottomSheet(
+    showAdaptiveGetSheet(
       isScrollControlled: true,
       Container(
         padding: EdgeInsets.fromLTRB(

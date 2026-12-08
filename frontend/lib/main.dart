@@ -12,6 +12,7 @@ import 'app/theme/app_theme.dart';
 import 'core/localization/translation_service.dart';
 import 'core/network/api_client.dart';
 import 'core/services/app_update_service.dart';
+import 'core/widgets/desktop_modal_page.dart';
 import 'data/repositories/analytics_repository.dart';
 import 'data/repositories/auth_repository.dart';
 import 'data/repositories/budget_repository.dart';
@@ -171,15 +172,24 @@ class MyApp extends StatelessWidget {
           page: () => const ProfileView(),
           binding: DashboardBinding(),
         ),
+        // On tablet/desktop these open as a centered window over the current screen
+        // (opaque: false keeps the sidebar screen visible behind). On phones they
+        // are normal full-screen pages.
         GetPage(
           name: Routes.addEditTransaction,
-          page: () => const AddEditTransactionView(),
+          page: () => const DesktopModalPage(child: AddEditTransactionView()),
           binding: TransactionBinding(),
+          opaque: false,
         ),
         GetPage(
           name: Routes.transactionDetail,
-          page: () => const TransactionDetailView(),
+          page: () => const DesktopModalPage(
+            maxWidth: 640,
+            dismissOnBarrierTap: true,
+            child: TransactionDetailView(),
+          ),
           binding: TransactionBinding(),
+          opaque: false,
         ),
       ],
     );
