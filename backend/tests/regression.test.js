@@ -103,3 +103,25 @@ describe('Special characters are treated as plain text', () => {
     expect(second.status).toBe(409);
   });
 });
+
+describe('uploaded avatars', () => {
+  const fs = require('fs');
+  const path = require('path');
+  const dir = path.join(__dirname, '../uploads/avatars');
+  const file = path.join(dir, 'cors-test.png');
+
+  beforeAll(() => {
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(file, Buffer.from([137, 80, 78, 71]));
+  });
+  afterAll(() => fs.rmSync(file, { force: true }));
+
+  it('are readable from another website (needed to show them in the web app)', async () => {
+    const res = await request(app)
+      .get('/uploads/avatars/cors-test.png')
+      .set('Origin', 'https://some-site.example');
+
+    expect(res.status).toBe(200);
+    expect(res.headers['access-control-allow-origin']).toBe('*');
+  });
+});

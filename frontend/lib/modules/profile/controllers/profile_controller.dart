@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -87,8 +86,13 @@ class ProfileController extends GetxController {
       if (picked == null) return false;
 
       isUpdating.value = true;
-      final file = File(picked.path);
-      final updated = await _authRepository.uploadAvatar(file);
+      // Read the bytes instead of opening a file path: in a browser the
+      // path is a blob: URL that dart:io cannot open.
+      final bytes = await picked.readAsBytes();
+      final updated = await _authRepository.uploadAvatar(
+        bytes: bytes,
+        fileName: picked.name,
+      );
       profile.value = updated;
       if (Get.isRegistered<AuthController>()) {
         Get.find<AuthController>().userModel.value = updated;

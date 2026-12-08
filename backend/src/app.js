@@ -21,7 +21,10 @@ app.use(
 );
 
 // Serve static uploaded files (e.g. user avatars)
-app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
+// Avatars are public images. The web app (Flutter CanvasKit) can only draw a
+// cross-origin image when the response carries a CORS header, so allow any
+// origin to read these files. The API itself keeps the strict allow-list below.
+app.use('/uploads', cors(), express.static(path.join(__dirname, '../uploads')));
 
 // CORS Configuration with Security Fix
 const configuredOrigins = process.env.CORS_ORIGIN
