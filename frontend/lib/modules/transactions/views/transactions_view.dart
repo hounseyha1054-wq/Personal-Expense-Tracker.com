@@ -210,6 +210,12 @@ class _TransactionsViewState extends State<TransactionsView> {
                 );
               }
 
+              // Desktop windows get a sortable table with hover and row actions;
+              // phones and tablets keep the grouped card list with swipe gestures.
+              if (context.isDesktop) {
+                return _buildDesktopTable(isDark);
+              }
+
               final grouped = _groupTransactions(controller.transactions);
 
               return RefreshIndicator(
@@ -271,6 +277,336 @@ class _TransactionsViewState extends State<TransactionsView> {
       ),
     ),
   );
+  }
+
+  // ---------------------------------------------------------------------------
+  // Desktop table
+  // ---------------------------------------------------------------------------
+
+  static const double _dateColWidth = 150;
+  static const double _methodColWidth = 140;
+  static const double _amountColWidth = 150;
+  static const double _actionsColWidth = 96;
+
+  void _openDetail(TransactionModel tx) {
+    Get.toNamed(Routes.transactionDetail, arguments: tx)?.then((_) {
+      controller.fetchTransactions();
+    });
+  }
+
+  void _openEdit(TransactionModel tx) {
+    Get.toNamed(Routes.addEditTransaction, arguments: tx)?.then((_) {
+      controller.fetchTransactions();
+    });
+  }
+
+  Future<void> _confirmAndDelete(TransactionModel tx) async {
+    final confirm = await _showDeleteConfirmationDialog(context, tx);
+    if (confirm) {
+      await controller.deleteTransaction(tx.id, closeScreen: false);
+    }
+  }
+
+  /// Must be called inside an Obx: it reads the controller's reactive state.
+  Widget _buildDesktopTable(bool isDark) {
+    final txns = controller.transactions;
+    final hasMore = controller.currentPage.value < controller.totalPages.value;
+    final sortBy = controller.sortBy.value;
+    final sortOrder = controller.sortOrder.value;
+    final borderColor = isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0);
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          // Drop the payment-method column first when the window is narrow.
+          final showMethod = constraints.maxWidth >= 860;
+
+          return Container(
+            decoration: BoxDecoration(
+              color: isDark ? const Color(0xFF1E293B) : Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: borderColor),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: Material(
+              type: MaterialType.transparency,
+              child: Column(
+                children: [
+                  // Header row
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    height: 46,
+                    decoration: BoxDecoration(
+                      color: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
+                      border: Border(bottom: BorderSide(color: borderColor)),
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(flex: 5, child: _headerLabel('description'.tr, isDark)),
+                        Expanded(flex: 3, child: _headerLabel('category'.tr, isDark)),
+                        SizedBox(
+                          width: _dateColWidth,
+                          child: _sortableHeader(
+                            label: 'date'.tr,
+                            field: 'transactionDate',
+                            sortBy: sortBy,
+                            sortOrder: sortOrder,
+                            isDark: isDark,
+                          ),
+                        ),
+                        if (showMethod)
+                          SizedBox(
+                            width: _methodColWidth,
+                            child: _headerLabel('payment_method'.tr, isDark),
+                          ),
+                        SizedBox(
+                          width: _amountColWidth,
+                          child: _sortableHeader(
+                            label: 'amount'.tr,
+                            field: 'amountMinor',
+                            sortBy: sortBy,
+                            sortOrder: sortOrder,
+                            isDark: isDark,
+                            alignEnd: true,
+                          ),
+                        ),
+                        const SizedBox(width: _actionsColWidth),
+                      ],
+                    ),
+                  ),
+
+                  // Rows (same scroll controller as the list, so paging keeps working)
+                  Expanded(
+                    child: RefreshIndicator(
+                      onRefresh: () => controller.fetchTransactions(refresh: true),
+                      child: Scrollbar(
+                        controller: _scrollController,
+                        thumbVisibility: true,
+                        child: ListView.builder(
+                          controller: _scrollController,
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          itemCount: txns.length + (hasMore ? 1 : 0),
+                          itemBuilder: (context, index) {
+                            if (index >= txns.length) {
+                              return const Padding(
+                                padding: EdgeInsets.symmetric(vertical: 16),
+                                child: Center(
+                                  child: SizedBox(
+                                    width: 24,
+                                    height: 24,
+                                    child: CircularProgressIndicator(strokeWidth: 2.5),
+                                  ),
+                                ),
+                              );
+                            }
+                            return _buildTableRow(
+                              txns[index],
+                              isDark: isDark,
+                              showMethod: showMethod,
+                              borderColor: borderColor,
+                            );
+                          },
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _headerLabel(String text, bool isDark, {bool alignEnd = false}) {
+    return Text(
+      text.toUpperCase(),
+      textAlign: alignEnd ? TextAlign.end : TextAlign.start,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: TextStyle(
+        fontSize: 11,
+        fontWeight: FontWeight.bold,
+        letterSpacing: 0.6,
+        color: isDark ? Colors.white60 : const Color(0xFF64748B),
+      ),
+    );
+  }
+
+  Widget _sortableHeader({
+    required String label,
+    required String field,
+    required String sortBy,
+    required String sortOrder,
+    required bool isDark,
+    bool alignEnd = false,
+  }) {
+    final isActive = sortBy == field;
+    return InkWell(
+      onTap: () => controller.toggleSort(field),
+      borderRadius: BorderRadius.circular(6),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: Row(
+          mainAxisAlignment: alignEnd ? MainAxisAlignment.end : MainAxisAlignment.start,
+          children: [
+            Flexible(child: _headerLabel(label, isDark)),
+            const SizedBox(width: 4),
+            Icon(
+              !isActive
+                  ? Icons.unfold_more_rounded
+                  : (sortOrder == 'asc'
+                      ? Icons.arrow_upward_rounded
+                      : Icons.arrow_downward_rounded),
+              size: 14,
+              color: isActive
+                  ? AppColors.primary
+                  : (isDark ? Colors.white38 : const Color(0xFF94A3B8)),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTableRow(
+    TransactionModel tx, {
+    required bool isDark,
+    required bool showMethod,
+    required Color borderColor,
+  }) {
+    final isIncome = tx.isIncome;
+    final amountColor = isIncome ? AppColors.income : AppColors.expense;
+    final secondary = isDark ? Colors.white70 : const Color(0xFF475569);
+    final categoryColor = tx.category?.displayColor ?? amountColor;
+
+    return InkWell(
+      key: Key('tx_row_${tx.id}'),
+      onTap: () => _openDetail(tx),
+      hoverColor: AppColors.primary.withValues(alpha: isDark ? 0.10 : 0.05),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        decoration: BoxDecoration(
+          border: Border(bottom: BorderSide(color: borderColor.withValues(alpha: 0.6))),
+        ),
+        child: Row(
+          children: [
+            // Description with category icon
+            Expanded(
+              flex: 5,
+              child: Row(
+                children: [
+                  Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: categoryColor.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Icon(
+                      tx.category?.displayIcon ??
+                          (isIncome
+                              ? Icons.attach_money_rounded
+                              : Icons.shopping_bag_rounded),
+                      color: categoryColor,
+                      size: 18,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      tx.description.isEmpty
+                          ? (tx.category?.name ?? 'Transaction')
+                          : tx.description,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                ],
+              ),
+            ),
+            Expanded(
+              flex: 3,
+              child: Text(
+                tx.category?.name ?? 'General',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 13, color: secondary),
+              ),
+            ),
+            SizedBox(
+              width: _dateColWidth,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    DateFormatter.formatShortDate(tx.transactionDate),
+                    style: TextStyle(fontSize: 13, color: secondary),
+                  ),
+                  Text(
+                    DateFormatter.formatTime(tx.transactionDate),
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: isDark ? Colors.white38 : const Color(0xFF94A3B8),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (showMethod)
+              SizedBox(
+                width: _methodColWidth,
+                child: Text(
+                  tx.paymentMethod,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 13, color: secondary),
+                ),
+              ),
+            SizedBox(
+              width: _amountColWidth,
+              child: Text(
+                '${isIncome ? '+' : '-'}${CurrencyFormatter.format(tx.amountMinor, currency: tx.currency)}',
+                textAlign: TextAlign.end,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.bold,
+                  color: amountColor,
+                ),
+              ),
+            ),
+            SizedBox(
+              width: _actionsColWidth,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  IconButton(
+                    icon: const Icon(Icons.edit_outlined, size: 18),
+                    tooltip: 'edit_transaction'.tr,
+                    visualDensity: VisualDensity.compact,
+                    onPressed: () => _openEdit(tx),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.delete_outline_rounded, size: 18),
+                    tooltip: 'delete'.tr,
+                    color: AppColors.expense,
+                    visualDensity: VisualDensity.compact,
+                    onPressed: () => _confirmAndDelete(tx),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   // Group transactions by date
@@ -561,17 +897,25 @@ class _TransactionsViewState extends State<TransactionsView> {
                   const SizedBox(height: 3),
                   Row(
                     children: [
-                      Text(
-                        tx.category?.name ?? 'General',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color:
-                              isDark ? Colors.white60 : const Color(0xFF64748B),
+                      // Flexible + ellipsis: long names must not overflow
+                      // the card on narrow phones.
+                      Flexible(
+                        child: Text(
+                          tx.category?.name ?? 'General',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: isDark
+                                ? Colors.white60
+                                : const Color(0xFF64748B),
+                          ),
                         ),
                       ),
                       if (tx.paymentMethod.isNotEmpty) ...[
                         const SizedBox(width: 6),
-                        Container(
+                        Flexible(
+                          child: Container(
                           padding: const EdgeInsets.symmetric(
                               horizontal: 6, vertical: 2),
                           decoration: BoxDecoration(
@@ -582,6 +926,8 @@ class _TransactionsViewState extends State<TransactionsView> {
                           ),
                           child: Text(
                             tx.paymentMethod,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               fontSize: 10,
                               fontWeight: FontWeight.w500,
@@ -590,6 +936,7 @@ class _TransactionsViewState extends State<TransactionsView> {
                                   : const Color(0xFF64748B),
                             ),
                           ),
+                        ),
                         ),
                       ],
                     ],

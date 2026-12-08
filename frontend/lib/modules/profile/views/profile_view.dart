@@ -3,6 +3,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
+import '../../../core/utils/platform_support.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../../app/routes/app_routes.dart';
 import '../../../app/theme/app_colors.dart';
@@ -439,7 +440,8 @@ class ProfileView extends GetView<ProfileController> {
                 trailing: const Icon(Icons.chevron_right_rounded),
                 onTap: () => Get.toNamed(Routes.onboarding),
               ),
-              if (Get.isRegistered<AppUpdateService>()) ...[
+              if (PlatformSupport.pushNotifications &&
+                  Get.isRegistered<AppUpdateService>()) ...[
                 const Divider(height: 1, indent: 56),
                 ListTile(
                   leading: Container(

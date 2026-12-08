@@ -16,6 +16,10 @@ class DefaultFirebaseOptions {
         return android;
       case TargetPlatform.iOS:
         return ios;
+      case TargetPlatform.windows:
+      case TargetPlatform.linux:
+        // The desktop Firebase SDK uses the web app registration.
+        return web;
       default:
         return android;
     }

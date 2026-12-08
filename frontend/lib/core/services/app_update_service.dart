@@ -4,11 +4,13 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:in_app_update/in_app_update.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../utils/platform_support.dart';
 
 /// Service responsible for managing Google Play Store in-app updates
 /// and Firebase Cloud Messaging (FCM) push notifications for the app.
 class AppUpdateService extends GetxService {
-  final FirebaseMessaging _messaging = FirebaseMessaging.instance;
+  // A getter, so the plugin is never touched on platforms without it.
+  FirebaseMessaging get _messaging => FirebaseMessaging.instance;
 
   /// Holds the current device FCM token for developer testing
   final RxString fcmToken = ''.obs;
@@ -56,6 +58,12 @@ class AppUpdateService extends GetxService {
   /// Firebase Push Notifications (FCM)
   /// ---------------------------------------------------------------------------
   Future<void> _initPushNotifications() async {
+    // firebase_messaging has no Windows or Linux implementation.
+    if (!PlatformSupport.pushNotifications) {
+      debugPrint('[AppUpdateService] Push notifications are not available on this platform.');
+      return;
+    }
+
     try {
       // 1. Request notification permissions (Required for Android 13+ and iOS)
       final NotificationSettings settings = await _messaging.requestPermission(

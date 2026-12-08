@@ -1,6 +1,7 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:google_sign_in/google_sign_in.dart';
+import '../../core/utils/platform_support.dart';
 
 class FirebaseAuthService {
   final FirebaseAuth _auth = FirebaseAuth.instance;
@@ -69,6 +70,13 @@ class FirebaseAuthService {
         return await _auth.signInWithPopup(googleProvider);
       }
 
+      if (!PlatformSupport.googleSignIn) {
+        throw UnsupportedError(
+          'Google sign-in is not available in the Windows app. '
+          'Please sign in with your email and password.',
+        );
+      }
+
       final GoogleSignInAccount? googleUser = await _googleSignIn.signIn();
       if (googleUser == null) {
         // User canceled sign-in
@@ -128,7 +136,7 @@ class FirebaseAuthService {
 
   Future<void> signOut() async {
     try {
-      if (!kIsWeb) {
+      if (!kIsWeb && PlatformSupport.googleSignIn) {
         await _googleSignIn.signOut();
       }
     } catch (_) {}

@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../../../app/routes/app_routes.dart';
 import '../../../app/theme/app_colors.dart';
+import '../../../core/services/keyboard_shortcut_service.dart';
 import '../../../core/utils/responsive_layout.dart';
+import '../../transactions/controllers/transaction_controller.dart';
 import '../../auth/controllers/auth_controller.dart';
 import '../controllers/dashboard_controller.dart';
 import 'dashboard_view.dart';
@@ -124,6 +126,40 @@ class MainNavView extends StatelessWidget {
     final isCompactSidebar = screenWidth < ResponsiveBreakpoints.desktopMin;
     final sidebarWidth = isCompactSidebar ? 88.0 : 260.0;
 
+    // Keyboard shortcuts work while focus is inside this layout. A dialog or
+    // a pushed page takes focus away, so they do not fire behind it.
+    return CallbackShortcuts(
+      bindings: AppShortcuts.bindings(
+        onNavigate: controller.changeNavIndex,
+        onNewTransaction: () {
+          Get.toNamed(Routes.addEditTransaction)?.then((_) {
+            controller.refreshDashboard();
+          });
+        },
+        onRefresh: () {
+          controller.refreshDashboard();
+          if (Get.isRegistered<TransactionController>()) {
+            Get.find<TransactionController>().fetchTransactions(refresh: true);
+          }
+        },
+        onShowHelp: () => AppShortcuts.showHelp(context),
+      ),
+      child: Focus(
+        autofocus: true,
+        child: _buildDesktopScaffold(
+          context, controller, pages, isDark, isCompactSidebar, sidebarWidth),
+      ),
+    );
+  }
+
+  Widget _buildDesktopScaffold(
+    BuildContext context,
+    DashboardController controller,
+    List<Widget> pages,
+    bool isDark,
+    bool isCompactSidebar,
+    double sidebarWidth,
+  ) {
     return Scaffold(
       body: Row(
         children: [
@@ -306,6 +342,16 @@ class MainNavView extends StatelessWidget {
                             isCompact: isCompactSidebar,
                             isDark: isDark,
                             onTap: () => controller.changeNavIndex(4),
+                          ),
+                          const SizedBox(height: 4),
+                          _buildSidebarItem(
+                            context: context,
+                            icon: Icons.keyboard_outlined,
+                            label: 'keyboard_shortcuts'.tr,
+                            isSelected: false,
+                            isCompact: isCompactSidebar,
+                            isDark: isDark,
+                            onTap: () => AppShortcuts.showHelp(context),
                           ),
                         ],
                       );
