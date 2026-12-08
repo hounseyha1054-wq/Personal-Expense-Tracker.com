@@ -1,4 +1,4 @@
-import 'dart:io';
+import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import '../../core/constants/api_constants.dart';
 import '../../core/network/api_client.dart';
@@ -44,16 +44,25 @@ class ApiService {
     return UserModel.fromJson(response.data['data']);
   }
 
-  Future<UserModel> uploadAvatar(File file) async {
-    final fileName = file.path.split(Platform.pathSeparator).last;
+  /// Image sub-type ('png', 'webp' or 'jpeg') for an avatar file name.
+  static String avatarSubType(String fileName) {
     final ext = fileName.contains('.') ? fileName.split('.').last.toLowerCase() : 'jpg';
-    final subType = (ext == 'png') ? 'png' : ((ext == 'webp') ? 'webp' : 'jpeg');
+    return (ext == 'png') ? 'png' : ((ext == 'webp') ? 'webp' : 'jpeg');
+  }
+
+  /// Uploads the picture from memory. Bytes work on every platform; a file
+  /// path does not exist in a browser, so dart:io must not be used here.
+  Future<UserModel> uploadAvatar({
+    required Uint8List bytes,
+    required String fileName,
+  }) async {
+    final safeName = fileName.trim().isNotEmpty ? fileName.trim() : 'avatar.jpg';
 
     final formData = FormData.fromMap({
-      'avatar': await MultipartFile.fromFile(
-        file.path,
-        filename: fileName.isNotEmpty ? fileName : 'avatar.jpg',
-        contentType: DioMediaType('image', subType),
+      'avatar': MultipartFile.fromBytes(
+        bytes,
+        filename: safeName,
+        contentType: DioMediaType('image', avatarSubType(safeName)),
       ),
     });
     final response = await _dio.post(
