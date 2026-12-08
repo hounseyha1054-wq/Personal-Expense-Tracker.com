@@ -43,7 +43,7 @@ class DefaultFirebaseOptions {
 
   static const FirebaseOptions web = FirebaseOptions(
     apiKey: 'AIzaSyBcBuJUyZNjWmd8oQ6Az8Pc85uX3FeWJqE',
-    appId: '1:314791280440:web:849f90fe3457c2561c0bcd',
+    appId: '1:314791280440:web:0cc0a3506d15fd681c0bcd',
     messagingSenderId: '314791280440',
     projectId: 'personal-expense-tracker-e03ec',
     authDomain: 'personal-expense-tracker-e03ec.firebaseapp.com',
