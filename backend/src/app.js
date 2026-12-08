@@ -9,6 +9,10 @@ const errorHandler = require('./middleware/errorHandler');
 
 const app = express();
 
+// The API runs behind one reverse proxy (Render). Trust it so req.ip is the real client
+// address; otherwise rate limiting treats every user as the same IP.
+app.set('trust proxy', 1);
+
 // Security headers with Helmet (allow cross-origin loading of avatar images)
 app.use(
   helmet({

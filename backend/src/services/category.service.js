@@ -1,6 +1,7 @@
 const { Category, DEFAULT_EXPENSE_CATEGORIES, DEFAULT_INCOME_CATEGORIES } = require('../models/Category');
 const Transaction = require('../models/Transaction');
 const Budget = require('../models/Budget');
+const escapeRegex = require('../utils/escapeRegex');
 
 class CategoryService {
   async listCategories(firebaseUid, type) {
@@ -32,7 +33,7 @@ class CategoryService {
     const existing = await Category.findOne({
       firebaseUid,
       type: data.type,
-      name: { $regex: new RegExp(`^${data.name.trim()}$`, 'i') },
+      name: { $regex: new RegExp(`^${escapeRegex(data.name.trim())}$`, 'i') },
     });
 
     if (existing) {
@@ -63,7 +64,7 @@ class CategoryService {
       const existing = await Category.findOne({
         firebaseUid,
         type: data.type || category.type,
-        name: { $regex: new RegExp(`^${data.name.trim()}$`, 'i') },
+        name: { $regex: new RegExp(`^${escapeRegex(data.name.trim())}$`, 'i') },
         _id: { $ne: categoryId },
       });
       if (existing) {
