@@ -22,6 +22,20 @@ class AnalyticsController extends GetxController {
   final RxInt touchedCategoryIndex = (-1).obs;
   final RxInt touchedBarIndex = (-1).obs;
 
+  // Breakdowns already fetched, keyed by type + currency + period. Switching
+  // between Expense and Income (or back to a month already seen) shows the
+  // cached list at once and refreshes it quietly in the background.
+  final Map<String, List<CategorySpendingModel>> _breakdownCache = {};
+  int _breakdownRequestId = 0; // latest breakdown shown on screen
+  int _loadRequestId = 0; // latest full reload
+  int _cacheGeneration = 0; // bumped whenever the cache is cleared
+
+  String _breakdownKey(String type) =>
+      '$type|${selectedCurrency.value}|${selectedYear.value}|${selectedMonth.value}';
+
+  String get _otherCategoryType =>
+      selectedCategoryType.value == 'expense' ? 'income' : 'expense';
+
   static const List<String> monthNamesShort = [
     'All',
     'Jan',
@@ -123,6 +137,14 @@ class AnalyticsController extends GetxController {
   Future<void> loadData() async {
     isLoading.value = true;
     error.value = '';
+    // Data may have changed (new transaction, refresh): drop cached breakdowns
+    // and make any breakdown request still in flight stale.
+    _breakdownCache.clear();
+    final generation = ++_cacheGeneration;
+    final loadId = ++_loadRequestId;
+    final requestId = ++_breakdownRequestId;
+    final type = selectedCategoryType.value;
+    final key = _breakdownKey(type);
 
     try {
       final range = _getDateRange(selectedYear.value, selectedMonth.value);
@@ -133,7 +155,7 @@ class AnalyticsController extends GetxController {
           currency: selectedCurrency.value,
         ),
         _analyticsRepository.getCategories(
-          type: selectedCategoryType.value,
+          type: type,
           currency: selectedCurrency.value,
           startDate: range['startDate'],
           endDate: range['endDate'],
@@ -145,13 +167,26 @@ class AnalyticsController extends GetxController {
         ),
       ]);
 
+      // A newer full reload started meanwhile: its result wins.
+      if (loadId != _loadRequestId) return;
+
+      final breakdown = results[1] as List<CategorySpendingModel>;
+      if (generation == _cacheGeneration) _breakdownCache[key] = breakdown;
       monthlyStats.assignAll(results[0] as List<MonthlyStatModel>);
-      categoryBreakdown.assignAll(results[1] as List<CategorySpendingModel>);
-      summary.value = results[2] as DashboardSummaryModel;
+      // If the user changed type or month while this was loading, that newer
+      // request owns the breakdown and period summary.
+      if (requestId == _breakdownRequestId) {
+        categoryBreakdown.assignAll(breakdown);
+        summary.value = results[2] as DashboardSummaryModel;
+        _prefetchBreakdown(_otherCategoryType);
+      }
     } catch (e) {
-      error.value = 'Unable to load analytics: $e';
+      if (loadId == _loadRequestId) {
+        error.value = 'Unable to load analytics: $e';
+      }
     } finally {
-      isLoading.value = false;
+      if (loadId == _loadRequestId) isLoading.value = false;
+      if (requestId == _breakdownRequestId) isCategoryLoading.value = false;
     }
   }
 
@@ -183,35 +218,86 @@ class AnalyticsController extends GetxController {
     if (selectedCategoryType.value == type) return;
     selectedCategoryType.value = type;
     touchedCategoryIndex.value = -1;
-    await _reloadPeriodBreakdown();
+    await _reloadPeriodBreakdown(refreshSummary: false);
   }
 
-  /// Re-fetch only category breakdown and period summary for fast responsiveness
-  Future<void> _reloadPeriodBreakdown() async {
-    isCategoryLoading.value = true;
-    try {
-      final range = _getDateRange(selectedYear.value, selectedMonth.value);
-      final results = await Future.wait([
-        _analyticsRepository.getCategories(
-          type: selectedCategoryType.value,
-          currency: selectedCurrency.value,
-          startDate: range['startDate'],
-          endDate: range['endDate'],
-        ),
-        _analyticsRepository.getSummary(
-          currency: selectedCurrency.value,
-          startDate: range['startDate'],
-          endDate: range['endDate'],
-        ),
-      ]);
+  /// Show the breakdown for the current type and period. A cached list is
+  /// shown immediately with no spinner; the server copy then replaces it.
+  Future<void> _reloadPeriodBreakdown({bool refreshSummary = true}) async {
+    final requestId = ++_breakdownRequestId;
+    final generation = _cacheGeneration;
+    final type = selectedCategoryType.value;
+    final key = _breakdownKey(type);
+    final range = _getDateRange(selectedYear.value, selectedMonth.value);
 
-      categoryBreakdown.assignAll(results[0] as List<CategorySpendingModel>);
-      summary.value = results[1] as DashboardSummaryModel;
+    final cached = _breakdownCache[key];
+    if (cached != null) {
+      categoryBreakdown.assignAll(cached);
+      isCategoryLoading.value = false;
+    } else {
+      isCategoryLoading.value = true;
+    }
+
+    // The period summary does not depend on Expense/Income, so a type switch
+    // skips it. It never blocks the breakdown.
+    if (refreshSummary) {
+      _analyticsRepository
+          .getSummary(
+            currency: selectedCurrency.value,
+            startDate: range['startDate'],
+            endDate: range['endDate'],
+          )
+          .then((value) {
+        if (requestId == _breakdownRequestId) summary.value = value;
+      }).catchError((_) {
+        // Keep existing summary on transient error
+      });
+    }
+
+    try {
+      final fresh = await _analyticsRepository.getCategories(
+        type: type,
+        currency: selectedCurrency.value,
+        startDate: range['startDate'],
+        endDate: range['endDate'],
+      );
+      if (generation == _cacheGeneration) _breakdownCache[key] = fresh;
+      if (requestId != _breakdownRequestId) return;
+      if (touchedCategoryIndex.value >= fresh.length) {
+        touchedCategoryIndex.value = -1;
+      }
+      categoryBreakdown.assignAll(fresh);
+      _prefetchBreakdown(_otherCategoryType);
     } catch (_) {
       // Keep existing data on transient error
     } finally {
-      isCategoryLoading.value = false;
+      if (requestId == _breakdownRequestId) {
+        isCategoryLoading.value = false;
+      }
     }
+  }
+
+  /// Fetch a breakdown the user is likely to open next, without touching the UI.
+  void _prefetchBreakdown(String type) {
+    final key = _breakdownKey(type);
+    if (_breakdownCache.containsKey(key)) return;
+    final generation = _cacheGeneration;
+    final range = _getDateRange(selectedYear.value, selectedMonth.value);
+    _analyticsRepository
+        .getCategories(
+          type: type,
+          currency: selectedCurrency.value,
+          startDate: range['startDate'],
+          endDate: range['endDate'],
+        )
+        .then((value) {
+      // Skip if the data was reloaded meanwhile (the cache was cleared).
+      if (generation == _cacheGeneration) {
+        _breakdownCache.putIfAbsent(key, () => value);
+      }
+    }).catchError((_) {
+      // Prefetch is best-effort
+    });
   }
 
   Map<String, String> _getDateRange(int year, int month) {
