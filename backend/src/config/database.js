@@ -30,9 +30,7 @@ const connectDB = async () => {
     return conn;
   } catch (error) {
     console.error(`❌ MongoDB Connection Error: ${error.message}`);
-    if (process.env.NODE_ENV !== 'test') {
-      process.exit(1);
-    }
+    // Let the caller decide (server.js retries); never kill the process here.
     throw error;
   }
 };
